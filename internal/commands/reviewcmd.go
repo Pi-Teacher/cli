@@ -218,7 +218,7 @@ func wrapReviewConflict(err error) error {
 }
 
 // RunUserProfile 实现 user-profile 子命令组: get / set.
-// 画像更新直接生效, 不挂审批.
+// set 按 enable_cli_profile_update_approval 开关分流: 开启时提交提案等待审批, 关闭时直接生效.
 func RunUserProfile(args []string, out io.Writer) error {
 	if len(args) == 0 {
 		return NewUsageError("缺少子命令, 可用: get / set")
@@ -317,6 +317,10 @@ func userProfileSet(args []string, out io.Writer) error {
 	})
 	if err != nil {
 		return wrapVersionConflict(err)
+	}
+	// 202 为提案 (未生效), 200 为直写结果.
+	if raw.Status == http.StatusAccepted {
+		return printProposalOutcome(raw, *jsonOut, out)
 	}
 	var result userProfileResult
 	if err := json.Unmarshal(raw.Body, &result); err != nil {

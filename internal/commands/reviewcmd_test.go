@@ -155,6 +155,36 @@ func TestUserProfileGetAndSet(t *testing.T) {
 	}
 }
 
+func TestUserProfileSetProposal(t *testing.T) {
+	ts := newCardTestServer(t, func(w http.ResponseWriter, path string) {
+		if path == "/api/cli/user-profile" {
+			w.WriteHeader(http.StatusAccepted)
+			w.Write([]byte(`{"approval":{"id":51,"status":"pending"}}`))
+			return
+		}
+	})
+	setupCardConfig(t, ts)
+
+	var out strings.Builder
+	if err := RunUserProfile([]string{"set", "--profile", "提案画像", "--expected-version", "2"}, &out); err != nil {
+		t.Fatalf("set proposal: %v", err)
+	}
+	for _, want := range []string{"未生效", "approval_id: 51", "status:     pending"} {
+		if !strings.Contains(out.String(), want) {
+			t.Fatalf("提案输出应包含 %q: %q", want, out.String())
+		}
+	}
+
+	// --json 输出 outcome=proposal.
+	out.Reset()
+	if err := RunUserProfile([]string{"set", "--profile", "提案画像", "--expected-version", "2", "--json"}, &out); err != nil {
+		t.Fatalf("set proposal json: %v", err)
+	}
+	if !strings.Contains(out.String(), `"outcome": "proposal"`) {
+		t.Fatalf("json 提案输出不符: %q", out.String())
+	}
+}
+
 func TestUserProfileSetRequiresExplicitProfile(t *testing.T) {
 	setupCardConfig(t, newCardTestServer(t, func(w http.ResponseWriter, path string) {}))
 	var out strings.Builder
