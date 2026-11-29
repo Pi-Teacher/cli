@@ -272,6 +272,24 @@ func TestCardCheckExactAndSemantic(t *testing.T) {
 	if !strings.Contains(out.String(), "matches: (无)") {
 		t.Fatalf("无命中应显示 (无): %q", out.String())
 	}
+
+	// --exclude-card-id 编辑场景排除自身; 未指定时不携带该字段.
+	out.Reset()
+	if err := RunCard([]string{"check", "--front", "x", "--exclude-card-id", "42"}, &out); err != nil {
+		t.Fatalf("check exclude: %v", err)
+	}
+	body = ts.requests[2].Body
+	if body["exclude_card_id"].(float64) != 42 {
+		t.Fatalf("exclude_card_id 应为 42: %v", body)
+	}
+	if _, ok := ts.requests[0].Body["exclude_card_id"]; ok {
+		t.Fatal("未指定 --exclude-card-id 时不应携带 exclude_card_id")
+	}
+
+	// 负值拒绝.
+	if err := RunCard([]string{"check", "--front", "x", "--exclude-card-id", "-1"}, &out); err == nil {
+		t.Fatal("--exclude-card-id=-1 应报错")
+	}
 }
 
 func TestCardCheckErrorHints(t *testing.T) {

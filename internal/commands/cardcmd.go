@@ -492,6 +492,7 @@ func checkCard(args []string, out io.Writer) error {
 	front := fs.String("front", "", "待查重的卡片正面问题 (必填)")
 	noEmbedding := fs.Bool("no-embedding", false, "只做精确查重, 不做语义相似度")
 	topK := fs.Int("top-k", 5, "语义查重返回的候选数量, 上限 50")
+	excludeCardID := fs.Int64("exclude-card-id", 0, "排除自身卡 ID (编辑场景查重时跳过该卡)")
 	jsonOut := fs.Bool("json", false, "以 JSON 输出")
 	if err := fs.Parse(flagArgs); err != nil {
 		return NewUsageError("card check: %v", err)
@@ -505,10 +506,16 @@ func checkCard(args []string, out io.Writer) error {
 	if *topK < 1 || *topK > 50 {
 		return NewUsageError("--top-k 必须在 1 到 50 之间")
 	}
+	if *excludeCardID < 0 {
+		return NewUsageError("--exclude-card-id 必须是非负整数")
+	}
 
 	body := map[string]any{"front": *front, "top_k": *topK}
 	if *noEmbedding {
 		body["enable_embedding"] = false
+	}
+	if *excludeCardID > 0 {
+		body["exclude_card_id"] = *excludeCardID
 	}
 
 	client, err := newAPIClient()
